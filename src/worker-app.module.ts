@@ -12,6 +12,7 @@ import { MaintenanceProcessor } from './modules/jobs/maintenance.processor';
 import { StorageModule } from './modules/storage/storage.module';
 import { EmailModule } from './modules/email/email.module';
 import { EmailProcessor } from './modules/email/email.processor';
+import { CurrencyModule } from './modules/currency/currency.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { EmailProcessor } from './modules/email/email.processor';
     }),
     PrismaModule,
     StorageModule,
+    CurrencyModule,
     ExportsModule,
     JobsModule,
     EmailModule,

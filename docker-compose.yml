@@ -22,22 +22,55 @@ services:
       timeout: 3s
       retries: 20
     volumes: ['redis-data:/data']
+  currency-fixture:
+    image: node:22-alpine
+    command: ['node', '/fixtures/currency-fixture-server.mjs']
+    environment:
+      PORT: 4010
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4010/health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - ./scripts/currency-fixture-server.mjs:/fixtures/currency-fixture-server.mjs:ro
   migrate:
-    build: .
+    build:
+      context: .
+      target: tools
     command: ['npx', 'prisma', 'migrate', 'deploy']
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://salary:salary@postgres:5432/salary_calculator
+      REDIS_URL: redis://redis:6379
     depends_on:
       postgres: { condition: service_healthy }
+  storage-init:
+    build: .
+    image: salarycalculator-api
+    user: root
+    command: ['chown', '-R', 'app:app', '/app/exports', '/app/email-previews']
+    volumes:
+      - export-data:/app/exports
+      - email-preview-data:/app/email-previews
   api:
     build: .
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://salary:salary@postgres:5432/salary_calculator
+      REDIS_URL: redis://redis:6379
+      CURRENCY_PROVIDER_URL: http://currency-fixture:4010/latest
+      LOCAL_EMAIL_PREVIEW_PATH: /app/email-previews
+      LOCAL_STORAGE_PATH: /app/exports
     command: ['node', 'dist/main.js']
     ports: ['3000:3000']
     depends_on:
       migrate: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      currency-fixture: { condition: service_healthy }
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
       interval: 10s
       timeout: 3s
       retries: 12
@@ -47,10 +80,18 @@ services:
   worker:
     build: .
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://salary:salary@postgres:5432/salary_calculator
+      REDIS_URL: redis://redis:6379
+      CURRENCY_PROVIDER_URL: http://currency-fixture:4010/latest
+      LOCAL_EMAIL_PREVIEW_PATH: /app/email-previews
+      LOCAL_STORAGE_PATH: /app/exports
     command: ['node', 'dist/worker.js']
     depends_on:
       migrate: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      currency-fixture: { condition: service_healthy }
     volumes:
       - export-data:/app/exports
       - email-preview-data:/app/email-previews

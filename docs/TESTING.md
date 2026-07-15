@@ -17,3 +17,45 @@ npm run quality
 npm run test:coverage
 npm audit --omit=dev --audit-level=high
 ```
+
+For the deterministic live infrastructure suite:
+
+```powershell
+docker compose up -d --build --wait
+docker compose run --rm migrate npm run seed
+npm run smoke:live
+```
+
+The verified 2026-07-15 run passed 22 suites/98 tests, 21 smoke evidence groups, 94.42%
+statement and 85.84% branch coverage, and both audits with zero known vulnerabilities.
+It also verified readiness degradation/recovery and graceful API/worker shutdown.
+
+Commands used for the final local verification were:
+
+```powershell
+npm ci
+npm run quality
+npm run test:coverage
+npm audit --audit-level=high
+npm run audit:prod
+docker compose config --quiet
+docker compose build
+docker compose up -d
+docker compose run --rm migrate npx prisma migrate status
+docker compose run --rm migrate npm run seed
+npm run smoke:live
+docker compose stop redis
+docker compose start redis
+docker compose stop -t 10 api worker
+docker compose up -d api worker
+```
+
+The empty-database reset used PostgreSQL `DROP DATABASE ... WITH (FORCE)`, recreated
+`salary_calculator`, reran `prisma migrate deploy`, checked `prisma migrate status`, and
+reran the synthetic development seed. The resulting schema contained 16 tables, 49 indexes,
+7 check constraints, 19 foreign keys, and 16 primary keys.
+
+GitHub Actions push run `29404870059` and pull-request run `29404872327` both completed
+successfully for commit `e4766a2` on 2026-07-15. Each independently executed the complete
+`quality` job, including PostgreSQL/Redis service startup, migration, every test project,
+coverage, OpenAPI checks, audit, and Docker image build.

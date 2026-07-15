@@ -26,3 +26,7 @@ governs observable flows, and the features document governs product meaning.
 Exact route schemas and error contracts are generated in `openapi.json`. Detailed formula
 definitions are in `CALCULATION_RULES.md`; operational evidence is in
 `IMPLEMENTATION_STATUS.md`.
+
+The 2026-07-15 Compose verification additionally exercised every product flow above against
+live PostgreSQL/Redis, real API and worker processes, queued exports/email/maintenance work,
+dependency outage recovery, and graceful shutdown through `scripts/live-smoke.ts`.

@@ -22,9 +22,10 @@ is deliberately not real and the seed refuses to run in production.
 - `npm run test:unit`, `test:integration`, `test:e2e`, `test:coverage`: test projects.
 - `npm run quality`: formatting, lint, strict types, Prisma, tests, build, and API contract.
 - `npm run openapi:generate`: regenerate the checked-in `openapi.json`.
+- `npm run smoke:live`: exercise the running Compose stack across persistence, queues, and APIs.
 
-For a full-stack smoke test, run `docker compose up --build`, wait for all health checks,
-open `http://localhost:3000/health`, then `http://localhost:3000/ready`. Stop with
+For a full-stack smoke test, run `docker compose up -d --build --wait`, run
+`docker compose run --rm migrate npm run seed`, then `npm run smoke:live`. Stop with
 `docker compose down`; add `-v` only when intentionally deleting local database and queue
 data.
 
