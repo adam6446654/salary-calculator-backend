@@ -8,6 +8,7 @@ FROM dependencies AS build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN npm run build
+RUN test -f dist/main.js && test -f dist/worker.js
 
 FROM build AS tools
 

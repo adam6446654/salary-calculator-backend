@@ -221,6 +221,11 @@ describe('AuthService', () => {
     expect(result.tokens).toEqual(
       expect.objectContaining({ accessToken: 'access-token', refreshToken: 'refresh-token' }),
     );
+    expect(jwt.signAsync).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ jti: expect.any(String) }),
+      expect.not.objectContaining({ jwtid: expect.anything() }),
+    );
     expect(prisma.refreshToken.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: user.id,

@@ -311,7 +311,6 @@ export class AuthService {
       {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
         expiresIn: `${refreshDays}d` as never,
-        jwtid: jti,
       },
     );
     await transaction.refreshToken.create({

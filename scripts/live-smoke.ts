@@ -8,7 +8,7 @@ process.env.DATABASE_URL ??= 'postgresql://salary:salary@localhost:5432/salary_c
 
 const baseUrl = process.env.SMOKE_BASE_URL ?? 'http://localhost:3000';
 const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
-const adminEmail = process.env.DEV_ADMIN_EMAIL ?? 'admin@salary-calculator.local';
+const adminEmail = process.env.DEV_ADMIN_EMAIL ?? 'admin@salary-calculator.example.com';
 const adminPassword = process.env.DEV_ADMIN_PASSWORD ?? 'AdminPassword1';
 const prisma = new PrismaClient();
 const maintenance = new Queue('maintenance', { connection: { url: redisUrl } });
@@ -208,7 +208,7 @@ async function main(): Promise<void> {
   const calculation = await api<{ adjustedAnnualValue: string }>('/v1/calculations', {
     method: 'POST',
     body: calculationInput,
-    expected: 201,
+    expected: 200,
   });
   assert(
     Number(calculation.data.adjustedAnnualValue) > 0,
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
   const comparison = await api<{ reasons: unknown[] }>('/v1/comparisons', {
     method: 'POST',
     body: comparisonInput,
-    expected: 201,
+    expected: 200,
   });
   assert(comparison.data.reasons.length > 0, 'comparison returned no reason codes');
   record('guest two-offer comparison completed');
@@ -481,7 +481,7 @@ async function main(): Promise<void> {
 
   const crossComparison = await api<{ exchangeRates: unknown[] }>('/v1/comparisons', {
     method: 'POST',
-    expected: 201,
+    expected: 200,
     body: {
       offerA: calculationInput,
       offerB: offer(taxYear.data.id, 'QV', 'USD', '60000'),

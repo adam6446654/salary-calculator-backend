@@ -17,3 +17,15 @@ npm run quality
 npm run test:coverage
 npm audit --omit=dev --audit-level=high
 ```
+
+For the deterministic live infrastructure suite:
+
+```powershell
+docker compose up -d --build --wait
+docker compose run --rm migrate npm run seed
+npm run smoke:live
+```
+
+The verified 2026-07-15 run passed 22 suites/98 tests, 21 smoke evidence groups, 94.42%
+statement and 85.84% branch coverage, and both audits with zero known vulnerabilities.
+It also verified readiness degradation/recovery and graceful API/worker shutdown.

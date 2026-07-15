@@ -44,7 +44,7 @@ exist. Infrastructure gates remain open until they are executed on a host with D
 - `npm ci`: passed from a clean dependency tree; Prisma client now generates in
   `postinstall`; 875 packages audited, 0 vulnerabilities.
 - `npm run lint`, `npm run typecheck`: passed with zero warnings/errors.
-- `npm test`: 21 suites, 97 tests, 0 failures across unit, integration, and e2e projects;
+- `npm test`: 22 suites, 98 tests, 0 failures across unit, integration, and e2e projects;
   `--detectOpenHandles` also exits cleanly.
 - `npm run build`, `npm run openapi:generate`, `npm run openapi:check`: passed.
 - `npm run format:check`, `npx prisma validate`: passed.
@@ -53,15 +53,19 @@ exist. Infrastructure gates remain open until they are executed on a host with D
   95.33% lines overall; calculation 87.09%, comparison 93.33%, and combined tax files
   83.33% branch coverage.
 
-## Infrastructure verification still required
+## Executed infrastructure verification
 
-- [ ] Apply `0001_initial` to a genuinely empty PostgreSQL database.
-- [ ] Build the Docker image and run the full Compose stack.
-- [ ] Start real API and worker processes against PostgreSQL and Redis.
-- [ ] Exercise live `/health` and `/ready` dependency checks.
-- [ ] Run database-backed save/share/export/admin and background-job smoke flows.
-- [ ] Follow the README Docker workflow end-to-end on a clean Docker-capable host.
+- [x] Applied `0001_initial` to an empty PostgreSQL 17 database, verified migration status,
+      seeded synthetic data, dropped/recreated the database, and repeated successfully.
+- [x] Built the Node 22 Alpine image and ran PostgreSQL, Redis, migration, storage init,
+      API, worker, and deterministic currency fixture services through Compose.
+- [x] Confirmed the API runs non-root (`uid=100(app)`), the API is healthy, the worker
+      remains running, and migration/initialization one-shots exit successfully.
+- [x] Verified live `/health`, `/ready`, and OpenAPI; a Redis outage returned the stable
+      `DEPENDENCY_UNAVAILABLE` 503 response and readiness recovered 200 to 503 to 200.
+- [x] Ran `npm run smoke:live`: 21 evidence groups covering calculations, auth, saved work,
+      sharing, PDF/CSV exports, admin flows, cleanup jobs, password reset, and logout.
+- [x] Gracefully stopped API and worker; both exited 0, restarted, and became healthy/running.
 
-These are not marked complete on this Windows host because Docker, Podman, PostgreSQL,
-Redis, and their CLIs are absent. CI is configured to perform migration and image-build
-gates when the project is placed in a Git repository and pushed.
+Docker Desktop 4.82, Engine 29.6.1, and Compose 5.3.0 were used on this Windows host. CI is
+configured to repeat migration, test, audit, and image-build gates after push.
