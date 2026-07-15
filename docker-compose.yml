@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: salary
+      POSTGRES_PASSWORD: salary
+      POSTGRES_DB: salary_calculator
+    ports: ['5432:5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U salary -d salary_calculator']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes: ['redis-data:/data']
+  migrate:
+    build: .
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    build: .
+    env_file: .env
+    command: ['node', 'dist/main.js']
+    ports: ['3000:3000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - export-data:/app/exports
+      - email-preview-data:/app/email-previews
+  worker:
+    build: .
+    env_file: .env
+    command: ['node', 'dist/worker.js']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    volumes:
+      - export-data:/app/exports
+      - email-preview-data:/app/email-previews
+
+volumes:
+  postgres-data:
+  redis-data:
+  export-data:
+  email-preview-data:

@@ -1,0 +1,374 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum TaxDatasetStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TaxableComponent {
+  BASE_SALARY
+  BONUS
+  COMMISSION
+  EMPLOYER_CONTRIBUTION
+  BENEFITS
+  GROSS_TAXABLE_INCOME
+}
+
+enum DeductionKind {
+  PERCENTAGE
+  FLAT
+}
+
+enum SavedResourceType {
+  CALCULATION
+  COMPARISON
+}
+
+enum ExportFormat {
+  PDF
+  CSV
+}
+
+enum ExportStatus {
+  QUEUED
+  PROCESSING
+  COMPLETE
+  FAILED
+  EXPIRED
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum JobStatus {
+  QUEUED
+  ACTIVE
+  COMPLETE
+  FAILED
+}
+
+model User {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  email               String                   @unique @db.VarChar(255)
+  passwordHash        String?                  @map("password_hash") @db.VarChar(255)
+  role                UserRole                 @default(USER)
+  status              AccountStatus            @default(ACTIVE)
+  emailVerifiedAt     DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  termsAcceptedAt     DateTime?                @map("terms_accepted_at") @db.Timestamptz(3)
+  termsVersion        String?                  @map("terms_version") @db.VarChar(50)
+  tokenVersion        Int                      @default(0) @map("token_version")
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens       RefreshToken[]
+  verificationTokens  EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  savedCalculations   SavedCalculation[]
+  savedComparisons    SavedComparison[]
+  shareLinks          ShareLink[]
+  exports             Export[]
+  auditLogs           AuditLog[]               @relation("AuditActor")
+  disabledBy          User?                    @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: SetNull)
+  disabledById        String?                  @map("disabled_by_id") @db.Uuid
+  usersDisabled       User[]                   @relation("UserDisabledBy")
+
+  @@index([status, createdAt])
+  @@map("users")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  familyId          String    @map("family_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  reuseDetectedAt   DateTime? @map("reuse_detected_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model Country {
+  code            String    @id @db.Char(2)
+  name            String    @db.VarChar(100)
+  defaultCurrency String    @map("default_currency") @db.Char(3)
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  taxYears        TaxYear[]
+
+  @@index([active, name])
+  @@map("countries")
+}
+
+model TaxYear {
+  id                          String             @id @default(uuid()) @db.Uuid
+  countryCode                 String             @map("country_code") @db.Char(2)
+  year                        Int
+  effectiveFrom               DateTime           @map("effective_from") @db.Date
+  effectiveTo                 DateTime?          @map("effective_to") @db.Date
+  currency                    String             @db.Char(3)
+  status                      TaxDatasetStatus   @default(DRAFT)
+  ruleVersion                 Int                @default(1) @map("rule_version")
+  officialSourceName          String?            @map("official_source_name") @db.VarChar(200)
+  officialSourceUrl           String?            @map("official_source_url") @db.VarChar(1000)
+  lastReviewedAt              DateTime?          @map("last_reviewed_at") @db.Date
+  requireContiguousBrackets   Boolean            @default(true) @map("require_contiguous_brackets")
+  baseSalaryTaxable           Boolean            @default(true) @map("base_salary_taxable")
+  bonusTaxable                Boolean            @default(true) @map("bonus_taxable")
+  commissionTaxable           Boolean            @default(true) @map("commission_taxable")
+  employerContributionTaxable Boolean            @default(false) @map("employer_contribution_taxable")
+  benefitsTaxable             Boolean            @default(false) @map("benefits_taxable")
+  publishedAt                 DateTime?          @map("published_at") @db.Timestamptz(3)
+  archivedAt                  DateTime?          @map("archived_at") @db.Timestamptz(3)
+  createdAt                   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  country                     Country            @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  taxBrackets                 TaxBracket[]
+  deductionRules              DeductionRule[]
+  savedCalculations           SavedCalculation[] @relation("CalculationTaxYear")
+  comparisonOfferA            SavedComparison[]  @relation("ComparisonTaxYearA")
+  comparisonOfferB            SavedComparison[]  @relation("ComparisonTaxYearB")
+
+  @@unique([countryCode, year, ruleVersion])
+  @@index([countryCode, status, year])
+  @@map("tax_years")
+}
+
+model TaxBracket {
+  id          String   @id @default(uuid()) @db.Uuid
+  taxYearId   String   @map("tax_year_id") @db.Uuid
+  lowerBound  Decimal  @map("lower_bound") @db.Decimal(24, 8)
+  upperBound  Decimal? @map("upper_bound") @db.Decimal(24, 8)
+  ratePercent Decimal  @map("rate_percent") @db.Decimal(9, 6)
+  sortOrder   Int      @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  taxYear     TaxYear  @relation(fields: [taxYearId], references: [id], onDelete: Cascade)
+
+  @@unique([taxYearId, sortOrder])
+  @@index([taxYearId, lowerBound])
+  @@map("tax_brackets")
+}
+
+model DeductionRule {
+  id           String           @id @default(uuid()) @db.Uuid
+  taxYearId    String           @map("tax_year_id") @db.Uuid
+  name         String           @db.VarChar(100)
+  kind         DeductionKind
+  ratePercent  Decimal?         @map("rate_percent") @db.Decimal(9, 6)
+  flatAmount   Decimal?         @map("flat_amount") @db.Decimal(24, 8)
+  capAmount    Decimal?         @map("cap_amount") @db.Decimal(24, 8)
+  taxableBasis TaxableComponent @map("taxable_basis")
+  description  String?          @db.VarChar(500)
+  active       Boolean          @default(true)
+  sortOrder    Int              @default(0) @map("sort_order")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  taxYear      TaxYear          @relation(fields: [taxYearId], references: [id], onDelete: Cascade)
+
+  @@index([taxYearId, active, sortOrder])
+  @@map("deduction_rules")
+}
+
+model ExchangeRate {
+  id             String   @id @default(uuid()) @db.Uuid
+  baseCurrency   String   @map("base_currency") @db.Char(3)
+  targetCurrency String   @map("target_currency") @db.Char(3)
+  rate           Decimal  @db.Decimal(28, 12)
+  source         String   @db.VarChar(100)
+  fetchedAt      DateTime @map("fetched_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([baseCurrency, targetCurrency, fetchedAt])
+  @@index([baseCurrency, targetCurrency, fetchedAt(sort: Desc)])
+  @@map("exchange_rates")
+}
+
+model SavedCalculation {
+  id                        String      @id @default(uuid()) @db.Uuid
+  userId                    String      @map("user_id") @db.Uuid
+  label                     String?     @db.VarChar(150)
+  inputPayload              Json        @map("input_payload")
+  resultPayload             Json        @map("result_payload")
+  recalculatedResultPayload Json?       @map("recalculated_result_payload")
+  recalculatedAt            DateTime?   @map("recalculated_at") @db.Timestamptz(3)
+  taxYearId                 String?     @map("tax_year_id") @db.Uuid
+  taxRuleVersion            Int?        @map("tax_rule_version")
+  exchangeRateFetchedAt     DateTime?   @map("exchange_rate_fetched_at") @db.Timestamptz(3)
+  createdAt                 DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taxYear                   TaxYear?    @relation("CalculationTaxYear", fields: [taxYearId], references: [id], onDelete: SetNull)
+  shareLinks                ShareLink[]
+  exports                   Export[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("saved_calculations")
+}
+
+model SavedComparison {
+  id                        String      @id @default(uuid()) @db.Uuid
+  userId                    String      @map("user_id") @db.Uuid
+  label                     String?     @db.VarChar(150)
+  offerAInputPayload        Json        @map("offer_a_input_payload")
+  offerBInputPayload        Json        @map("offer_b_input_payload")
+  resultPayload             Json        @map("result_payload")
+  recalculatedResultPayload Json?       @map("recalculated_result_payload")
+  recalculatedAt            DateTime?   @map("recalculated_at") @db.Timestamptz(3)
+  offerATaxYearId           String?     @map("offer_a_tax_year_id") @db.Uuid
+  offerBTaxYearId           String?     @map("offer_b_tax_year_id") @db.Uuid
+  offerATaxRuleVersion      Int?        @map("offer_a_tax_rule_version")
+  offerBTaxRuleVersion      Int?        @map("offer_b_tax_rule_version")
+  exchangeRateFetchedAt     DateTime?   @map("exchange_rate_fetched_at") @db.Timestamptz(3)
+  createdAt                 DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offerATaxYear             TaxYear?    @relation("ComparisonTaxYearA", fields: [offerATaxYearId], references: [id], onDelete: SetNull)
+  offerBTaxYear             TaxYear?    @relation("ComparisonTaxYearB", fields: [offerBTaxYearId], references: [id], onDelete: SetNull)
+  shareLinks                ShareLink[]
+  exports                   Export[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("saved_comparisons")
+}
+
+model ShareLink {
+  id              String            @id @default(uuid()) @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  resourceType    SavedResourceType @map("resource_type")
+  calculationId   String?           @map("calculation_id") @db.Uuid
+  comparisonId    String?           @map("comparison_id") @db.Uuid
+  slugHash        String            @unique @map("slug_hash") @db.Char(64)
+  slugPrefix      String            @map("slug_prefix") @db.VarChar(8)
+  labelSnapshot   String?           @map("label_snapshot") @db.VarChar(150)
+  snapshotPayload Json              @map("snapshot_payload")
+  expiresAt       DateTime?         @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calculation     SavedCalculation? @relation(fields: [calculationId], references: [id], onDelete: Cascade)
+  comparison      SavedComparison?  @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("share_links")
+}
+
+model Export {
+  id                String            @id @default(uuid()) @db.Uuid
+  userId            String            @map("user_id") @db.Uuid
+  resourceType      SavedResourceType @map("resource_type")
+  calculationId     String?           @map("calculation_id") @db.Uuid
+  comparisonId      String?           @map("comparison_id") @db.Uuid
+  format            ExportFormat
+  status            ExportStatus      @default(QUEUED)
+  requestedFilename String?           @map("requested_filename") @db.VarChar(150)
+  storageKey        String?           @unique @map("storage_key") @db.VarChar(500)
+  contentType       String?           @map("content_type") @db.VarChar(100)
+  sizeBytes         Int?              @map("size_bytes")
+  errorCode         String?           @map("error_code") @db.VarChar(100)
+  attempts          Int               @default(0)
+  expiresAt         DateTime          @map("expires_at") @db.Timestamptz(3)
+  completedAt       DateTime?         @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calculation       SavedCalculation? @relation(fields: [calculationId], references: [id], onDelete: Cascade)
+  comparison        SavedComparison?  @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("exports")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String   @db.VarChar(100)
+  entityType    String   @map("entity_type") @db.VarChar(100)
+  entityId      String?  @map("entity_id") @db.VarChar(100)
+  countryCode   String?  @map("country_code") @db.Char(2)
+  taxYear       Int?     @map("tax_year")
+  beforeSummary Json?    @map("before_summary")
+  afterSummary  Json?    @map("after_summary")
+  correlationId String   @map("correlation_id") @db.VarChar(100)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor         User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model BackgroundJobMetadata {
+  id         String    @id @default(uuid()) @db.Uuid
+  queue      String    @db.VarChar(100)
+  jobName    String    @map("job_name") @db.VarChar(100)
+  externalId String    @unique @map("external_id") @db.VarChar(200)
+  status     JobStatus
+  attempts   Int       @default(0)
+  errorCode  String?   @map("error_code") @db.VarChar(100)
+  startedAt  DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([queue, status, createdAt])
+  @@map("background_job_metadata")
+}
