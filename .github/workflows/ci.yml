@@ -21,6 +21,7 @@ jobs:
       JWT_REFRESH_SECRET: ci-refresh-secret-with-at-least-32-characters
       FRONTEND_URL: http://localhost:3001
       CORS_ORIGINS: http://localhost:3001
+      EMAIL_FROM: no-reply@salary-calculator.example.com
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
