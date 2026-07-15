@@ -30,6 +30,7 @@
     "seed": "tsx prisma/seed.ts",
     "openapi:generate": "ts-node scripts/generate-openapi.ts",
     "openapi:check": "ts-node scripts/check-openapi.ts",
+    "smoke:live": "tsx scripts/live-smoke.ts",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "quality": "npm run format:check && npm run lint && npm run typecheck && npm run prisma:validate && npm run test && npm run build && npm run openapi:check"
   },

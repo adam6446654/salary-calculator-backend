@@ -11,6 +11,7 @@ export default tseslint.config(
       'openapi.json',
       'eslint.config.mjs',
       'jest.config.ts',
+      'scripts/currency-fixture-server.mjs',
     ],
   },
   eslint.configs.recommended,
