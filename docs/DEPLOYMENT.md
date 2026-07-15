@@ -14,3 +14,18 @@ Production validation requires non-default JWT secrets, HTTPS frontend/CORS orig
 secure cookies, HTTP email, S3-compatible storage, and a currency provider. Keep provider
 keys in a secrets manager. Export objects and email previews may contain personal data;
 enforce lifecycle policies and least-privilege bucket access.
+
+## Local staging-readiness evidence
+
+On 2026-07-15, the production image and complete Compose topology were verified with Docker
+Engine 29.6.1 and Compose 5.3.0. The migration ran twice against freshly empty PostgreSQL 17
+databases, all services started, the API ran as `uid=100(app)`, and the deterministic live
+suite passed 21 evidence groups. Redis loss changed `/ready` from 200 to the stable 503
+`DEPENDENCY_UNAVAILABLE` response, and readiness returned to 200 after recovery. API and
+worker both exited 0 under a 10-second graceful stop and restarted successfully.
+
+Local quality evidence is 22 suites/98 tests, 94.42% statement coverage, 85.84% branch
+coverage, successful production/Compose builds, and zero vulnerabilities in full and
+production-only npm audits. The checked-in GitHub Actions workflow repeats clean install,
+migration, tests, coverage, build, OpenAPI, audit, and image-build gates. Its remote result
+must remain recorded as pending until the repository is pushed after GitHub authentication.

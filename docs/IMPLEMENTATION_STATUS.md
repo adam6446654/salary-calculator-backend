@@ -4,7 +4,8 @@ Last updated: 2026-07-15
 
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
-exist. Infrastructure gates remain open until they are executed on a host with Docker.
+exist. Infrastructure gates have now been executed on a Docker-capable host; remote CI is
+the only remaining gate and requires GitHub authentication.
 
 ## Implemented and locally verified
 
