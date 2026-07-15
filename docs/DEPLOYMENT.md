@@ -28,4 +28,7 @@ Local quality evidence is 22 suites/98 tests, 94.42% statement coverage, 85.84% 
 coverage, successful production/Compose builds, and zero vulnerabilities in full and
 production-only npm audits. The checked-in GitHub Actions workflow repeats clean install,
 migration, tests, coverage, build, OpenAPI, audit, and image-build gates. Its remote result
-must remain recorded as pending until the repository is pushed after GitHub authentication.
+passed remotely for both push run `29404870059` and pull-request run `29404872327` on
+commit `e4766a2`. GitHub emitted a non-blocking warning that the Node 20 runtimes embedded in
+`actions/checkout@v4` and `actions/setup-node@v4` are being forced onto Node 24; the workflow's
+application toolchain remains explicitly Node.js 22 and every job step passed.

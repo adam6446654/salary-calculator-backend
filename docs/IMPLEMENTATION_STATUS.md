@@ -4,8 +4,7 @@ Last updated: 2026-07-15
 
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
-exist. Infrastructure gates have now been executed on a Docker-capable host; remote CI is
-the only remaining gate and requires GitHub authentication.
+exist. Infrastructure and remote CI gates have now been executed successfully.
 
 ## Implemented and locally verified
 
@@ -70,3 +69,16 @@ the only remaining gate and requires GitHub authentication.
 
 Docker Desktop 4.82, Engine 29.6.1, and Compose 5.3.0 were used on this Windows host. CI is
 configured to repeat migration, test, audit, and image-build gates after push.
+
+## Remote CI evidence
+
+- Private repository: `adam6446654/salary-calculator-backend`; default branch `main`.
+- Draft PR #1 targets `main` from `verification/infrastructure-gates`.
+- After correcting the missing CI-only `EMAIL_FROM` configuration, push run `29404870059`
+  and pull-request run `29404872327` both passed on commit `e4766a2`.
+- Each green `quality` job ran clean install, format, lint, strict types, Prisma validation
+  and migration, unit/integration/e2e tests, coverage, build, OpenAPI generation/drift,
+  production dependency audit, and production Docker image build.
+- Non-blocking warning: GitHub currently forces the Node 20-based `actions/checkout@v4`
+  and `actions/setup-node@v4` runtimes onto Node 24 due to platform deprecation. Application
+  tests and the configured Node.js 22 toolchain are unaffected.
