@@ -21,6 +21,11 @@ validate responses with a strict schema, and fall back to deterministic behavior
 provider call is unavailable. The request ledger stores hashes and operational metadata, not
 the user's raw prompt or generated answer.
 
+Provider management is implemented on its own feature branch. Administrators can control
+public provider metadata, capabilities, timeouts, daily allowances, and enabled state without
+putting credentials in the database. Health observations and usage are append only, and the
+OpenAI orchestrator respects the managed enabled state and allowance.
+
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
 exist. Infrastructure and remote CI gates have now been executed successfully.

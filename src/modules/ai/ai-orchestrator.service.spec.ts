@@ -24,6 +24,7 @@ const baseInput = {
 function setup() {
   const prisma = {
     providerConfiguration: { findUnique: jest.fn().mockResolvedValue(null) },
+    providerUsageEvent: { create: jest.fn().mockResolvedValue({ id: 'usage-1' }) },
     aiRequest: {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn().mockResolvedValue({ id: 'request-1' }),
@@ -123,6 +124,40 @@ describe('AiOrchestratorService', () => {
       }),
     );
     expect(provider.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it('does not call a provider that an administrator disabled', async () => {
+    const { service, prisma, provider } = setup();
+    prisma.providerConfiguration.findUnique.mockResolvedValue({
+      id: 'provider-1',
+      enabled: false,
+      dailyRequestLimit: 10,
+    });
+
+    const result = await service.execute(baseInput);
+
+    expect(result.fallbackReason).toBe('PROVIDER_DISABLED');
+    expect(provider.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it('records usage when an enabled managed provider completes work', async () => {
+    const { service, prisma } = setup();
+    prisma.providerConfiguration.findUnique.mockResolvedValue({
+      id: 'provider-1',
+      enabled: true,
+      dailyRequestLimit: 10,
+    });
+
+    await service.execute(baseInput);
+
+    expect(prisma.providerUsageEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        providerConfigurationId: 'provider-1',
+        userId: 'user-1',
+        capability: 'structured_text',
+        outcome: 'COMPLETE',
+      }),
+    });
   });
 
   it('records a safe failure code and returns the deterministic result on provider failure', async () => {

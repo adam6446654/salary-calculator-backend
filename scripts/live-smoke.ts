@@ -437,6 +437,49 @@ async function main(): Promise<void> {
     'feature did not return to its safe default after removing the override',
   );
   record('feature catalogue, admin permission, and user override controls completed');
+  const providerBody = {
+    kind: 'OPENAI',
+    displayName: 'OpenAI',
+    enabled: false,
+    capabilities: ['structured_text'],
+    timeoutMs: 20_000,
+    dailyRequestLimit: 20,
+    publicMetadata: { region: 'global' },
+  };
+  await api('/v1/admin/platform/providers/openai', {
+    method: 'PUT',
+    token: accessToken,
+    body: providerBody,
+    expected: 403,
+  });
+  await api('/v1/admin/platform/providers/openai', {
+    method: 'PUT',
+    token: adminToken,
+    body: { ...providerBody, publicMetadata: { nested: { apiKey: 'must-not-persist' } } },
+    expected: 400,
+  });
+  await api('/v1/admin/platform/providers/openai', {
+    method: 'PUT',
+    token: adminToken,
+    body: providerBody,
+  });
+  const providers = await api<{
+    items: Array<{ key: string; enabled: boolean; publicMetadata?: Record<string, unknown> }>;
+  }>('/v1/admin/platform/providers', { token: adminToken });
+  const openAiProvider = providers.data.items.find((provider) => provider.key === 'openai');
+  assert(
+    openAiProvider?.enabled === false && openAiProvider.publicMetadata?.region === 'global',
+    'provider configuration was not returned safely',
+  );
+  const providerUsage = await api<{ requestCount: number; outcomes: Record<string, number> }>(
+    '/v1/admin/platform/providers/openai/usage?days=7',
+    { token: adminToken },
+  );
+  assert(
+    providerUsage.data.requestCount >= 0 && providerUsage.data.outcomes !== undefined,
+    'provider usage summary was not available',
+  );
+  record('provider configuration, secret rejection, permission, and usage controls completed');
   const consentVersion = await api<{ id: string }>('/v1/admin/platform/consent-versions', {
     method: 'POST',
     token: adminToken,
