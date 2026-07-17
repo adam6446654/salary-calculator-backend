@@ -437,6 +437,68 @@ async function main(): Promise<void> {
     'feature did not return to its safe default after removing the override',
   );
   record('feature catalogue, admin permission, and user override controls completed');
+  const consentVersion = await api<{ id: string }>('/v1/admin/platform/consent-versions', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      purpose: 'AI_ASSISTANCE',
+      version: `smoke-${runId}`,
+      notice: 'Allow approved AI assistance for this smoke test request only.',
+      effectiveAt: new Date(Date.now() - 1000).toISOString(),
+    },
+    expected: 201,
+  });
+  await api(`/v1/admin/platform/consent-versions/${consentVersion.data.id}/activate`, {
+    method: 'POST',
+    token: adminToken,
+  });
+  await api('/v1/admin/platform/consent-versions', {
+    method: 'POST',
+    token: accessToken,
+    body: {
+      purpose: 'AI_ASSISTANCE',
+      version: `forbidden-${runId}`,
+      notice: 'A normal user must not be allowed to publish this notice.',
+      effectiveAt: new Date(Date.now() - 1000).toISOString(),
+    },
+    expected: 403,
+  });
+  const noticesBefore = await api<{
+    items: Array<{ purpose: string; version: string; granted: boolean }>;
+  }>('/v1/consent/notices', { token: accessToken });
+  const currentNotice = noticesBefore.data.items.find(
+    (notice) => notice.purpose === 'AI_ASSISTANCE',
+  );
+  assert(
+    currentNotice?.version === `smoke-${runId}` && currentNotice.granted === false,
+    'current consent notice was not available before grant',
+  );
+  await api('/v1/consent', {
+    method: 'POST',
+    token: accessToken,
+    body: {
+      purpose: 'AI_ASSISTANCE',
+      version: `smoke-${runId}`,
+      accepted: true,
+      source: 'web',
+    },
+    expected: 201,
+  });
+  await api('/v1/consent/AI_ASSISTANCE', {
+    method: 'DELETE',
+    token: accessToken,
+    expected: 204,
+  });
+  const consentHistory = await api<{
+    items: Array<{ action: string; purpose: string }>;
+  }>('/v1/consent/history', { token: accessToken });
+  assert(
+    consentHistory.data.items[0]?.action === 'WITHDRAWN' &&
+      consentHistory.data.items[1]?.action === 'GRANTED' &&
+      consentHistory.data.items.every((event) => event.purpose === 'AI_ASSISTANCE'),
+    'consent grant and withdrawal were not preserved as append only events',
+  );
+  record('versioned consent notice, grant, withdrawal, history, and admin permission completed');
   const countryCode = 'QV';
   await api('/v1/admin/countries', {
     method: 'POST',

@@ -18,6 +18,9 @@ import { ExportsService } from '../src/modules/exports/exports.service';
 import { AdminFeatureFlagsController } from '../src/modules/feature-flags/admin-feature-flags.controller';
 import { FeatureFlagsController } from '../src/modules/feature-flags/feature-flags.controller';
 import { FeatureFlagsService } from '../src/modules/feature-flags/feature-flags.service';
+import { AdminConsentController } from '../src/modules/consent/admin-consent.controller';
+import { ConsentController } from '../src/modules/consent/consent.controller';
+import { ConsentService } from '../src/modules/consent/consent.service';
 import { HealthController } from '../src/modules/health/health.controller';
 import { SavedCalculationsController } from '../src/modules/saved-work/saved-calculations.controller';
 import { SavedCalculationsService } from '../src/modules/saved-work/saved-calculations.service';
@@ -48,6 +51,8 @@ const stub = {};
     CurrencyController,
     FeatureFlagsController,
     AdminFeatureFlagsController,
+    ConsentController,
+    AdminConsentController,
   ],
   providers: [
     { provide: CalculationService, useValue: stub },
@@ -64,6 +69,7 @@ const stub = {};
     { provide: ExportsService, useValue: stub },
     { provide: CurrencyService, useValue: stub },
     { provide: FeatureFlagsService, useValue: stub },
+    { provide: ConsentService, useValue: stub },
     { provide: AuditService, useValue: stub },
   ],
 })
