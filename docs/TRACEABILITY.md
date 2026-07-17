@@ -23,6 +23,7 @@ governs observable flows, and the features document governs product meaning.
 | Features: auditable, curated tax data                               | provenance/status fields, draft immutability, audit logs                  | admin publication/import tests                                 |
 | Features: replaceable external providers                            | currency HTTP adapter, email local/HTTP adapters, local/S3 storage        | provider-free unit tests and environment validation            |
 | Career OS: controlled release of every new product area             | feature catalogue, environment defaults, administrator and user overrides | feature flag service tests, OpenAPI contract and migration     |
+| Career OS: purpose specific, versioned and withdrawable consent     | current notices, append only user events and administrator publication    | consent service tests, OpenAPI contract and migration          |
 
 Exact route schemas and error contracts are generated in `openapi.json`. Detailed formula
 definitions are in `CALCULATION_RULES.md`; operational evidence is in

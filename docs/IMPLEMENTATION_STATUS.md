@@ -10,6 +10,11 @@ global or user overrides. All fifteen new product areas remain off by default. A
 changes are permission checked and written to the existing audit history. Existing salary,
 tax, comparison, account, saved work, sharing, and export behavior is not gated.
 
+User consent controls are implemented on their own feature branch. Administrators can
+publish a versioned notice for each approved purpose. A user can read the current notice,
+grant it explicitly, withdraw it at any time, and inspect their full event history. Grants
+and withdrawals are append only, so a later event never rewrites the original decision.
+
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
 exist. Infrastructure and remote CI gates have now been executed successfully.

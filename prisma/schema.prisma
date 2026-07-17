@@ -72,6 +72,25 @@ enum FeatureFlagScope {
   USER
 }
 
+enum ConsentPurpose {
+  AI_ASSISTANCE
+  DOCUMENT_PROCESSING
+  SENSITIVE_DOCUMENT_ANALYSIS
+  PUBLIC_WEB_RESEARCH
+  FILE_SEARCH
+  VOICE_RECORDING
+  REALTIME_PRACTICE
+  PERSONALIZATION
+  LOCATION_PROCESSING
+  RECRUITER_VISIBILITY
+  AGGREGATE_ANALYTICS
+}
+
+enum ConsentAction {
+  GRANTED
+  WITHDRAWN
+}
+
 model User {
   id                   String                   @id @default(uuid()) @db.Uuid
   email                String                   @unique @db.VarChar(255)
@@ -97,6 +116,7 @@ model User {
   usersDisabled        User[]                   @relation("UserDisabledBy")
   featureFlagOverrides FeatureFlagOverride[]    @relation("FeatureFlagOverrideUser")
   featureFlagsUpdated  FeatureFlag[]            @relation("FeatureFlagUpdatedBy")
+  consentRecords       ConsentRecord[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -412,4 +432,38 @@ model FeatureFlagOverride {
   @@unique([featureFlagId, scope, scopeKey])
   @@index([scope, scopeKey, expiresAt])
   @@map("feature_flag_overrides")
+}
+
+model ConsentVersion {
+  id          String          @id @default(uuid()) @db.Uuid
+  purpose     ConsentPurpose
+  version     String          @db.VarChar(50)
+  notice      String          @db.Text
+  noticeHash  String          @map("notice_hash") @db.Char(64)
+  active      Boolean         @default(false)
+  effectiveAt DateTime        @map("effective_at") @db.Timestamptz(3)
+  retiredAt   DateTime?       @map("retired_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  records     ConsentRecord[]
+
+  @@unique([purpose, version])
+  @@index([purpose, active, effectiveAt(sort: Desc)])
+  @@map("consent_versions")
+}
+
+model ConsentRecord {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @map("user_id") @db.Uuid
+  consentVersionId String         @map("consent_version_id") @db.Uuid
+  action           ConsentAction
+  recordedAt       DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  source           String         @db.VarChar(50)
+  evidence         Json?
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentVersion   ConsentVersion @relation(fields: [consentVersionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, recordedAt(sort: Desc)])
+  @@index([userId, consentVersionId, recordedAt(sort: Desc)])
+  @@index([consentVersionId])
+  @@map("consent_records")
 }

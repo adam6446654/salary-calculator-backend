@@ -24,6 +24,7 @@ import { UsersModule } from './modules/users/users.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { RolesGuard } from './common/auth/roles.guard';
 import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
+import { ConsentModule } from './modules/consent/consent.module';
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module
     SharingModule,
     AdminModule,
     FeatureFlagsModule,
+    ConsentModule,
     ExportsModule,
     JobsModule,
     UsersModule,
