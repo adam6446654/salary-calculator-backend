@@ -41,6 +41,7 @@ describe('OpenAPI contract integration', () => {
       '/admin/platform/feature-flags',
       '/consent',
       '/admin/platform/consent-versions',
+      '/admin/platform/providers',
     ]) {
       expect(paths.some((path) => path.includes(fragment))).toBe(true);
     }

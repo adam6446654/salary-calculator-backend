@@ -26,6 +26,7 @@ import { RolesGuard } from './common/auth/roles.guard';
 import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
 import { ConsentModule } from './modules/consent/consent.module';
 import { AiModule } from './modules/ai/ai.module';
+import { ProvidersModule } from './modules/providers/providers.module';
 
 @Module({
   imports: [
@@ -87,6 +88,7 @@ import { AiModule } from './modules/ai/ai.module';
     FeatureFlagsModule,
     ConsentModule,
     AiModule,
+    ProvidersModule,
     ExportsModule,
     JobsModule,
     UsersModule,

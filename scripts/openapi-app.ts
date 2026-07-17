@@ -21,6 +21,8 @@ import { FeatureFlagsService } from '../src/modules/feature-flags/feature-flags.
 import { AdminConsentController } from '../src/modules/consent/admin-consent.controller';
 import { ConsentController } from '../src/modules/consent/consent.controller';
 import { ConsentService } from '../src/modules/consent/consent.service';
+import { ProvidersController } from '../src/modules/providers/providers.controller';
+import { ProvidersService } from '../src/modules/providers/providers.service';
 import { HealthController } from '../src/modules/health/health.controller';
 import { SavedCalculationsController } from '../src/modules/saved-work/saved-calculations.controller';
 import { SavedCalculationsService } from '../src/modules/saved-work/saved-calculations.service';
@@ -53,6 +55,7 @@ const stub = {};
     AdminFeatureFlagsController,
     ConsentController,
     AdminConsentController,
+    ProvidersController,
   ],
   providers: [
     { provide: CalculationService, useValue: stub },
@@ -70,6 +73,7 @@ const stub = {};
     { provide: CurrencyService, useValue: stub },
     { provide: FeatureFlagsService, useValue: stub },
     { provide: ConsentService, useValue: stub },
+    { provide: ProvidersService, useValue: stub },
     { provide: AuditService, useValue: stub },
   ],
 })

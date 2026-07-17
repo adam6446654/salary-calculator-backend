@@ -58,10 +58,20 @@ export class AiOrchestratorService {
       return this.fallback(input, mode, 'INPUT_LIMIT_EXCEEDED', consentRecord.id);
     }
 
+    const providerConfiguration = await this.prisma.providerConfiguration.findUnique({
+      where: { key: this.provider.name },
+      select: { id: true, enabled: true, dailyRequestLimit: true },
+    });
+    if (providerConfiguration && !providerConfiguration.enabled) {
+      return this.fallback(input, mode, 'PROVIDER_DISABLED', consentRecord.id);
+    }
     if (!this.provider.isConfigured()) {
       return this.fallback(input, mode, 'PROVIDER_NOT_CONFIGURED', consentRecord.id);
     }
-    if (!(await this.withinDailyLimit(input.userId))) {
+    const dailyLimit =
+      providerConfiguration?.dailyRequestLimit ??
+      this.config.get<number>('OPENAI_DAILY_REQUEST_LIMIT', 20);
+    if (!(await this.withinDailyLimit(input.userId, dailyLimit))) {
       return this.fallback(input, mode, 'DAILY_LIMIT_EXCEEDED', consentRecord.id);
     }
 
@@ -72,6 +82,7 @@ export class AiOrchestratorService {
         userId: input.userId,
         consentRecordId: consentRecord.id,
         promptVersionId: input.promptVersionId,
+        providerConfigurationId: providerConfiguration?.id,
         tool: input.tool,
         capability: input.capability,
         purpose: input.purpose,
@@ -107,6 +118,19 @@ export class AiOrchestratorService {
           completedAt: new Date(),
         },
       });
+      if (providerConfiguration) {
+        await this.prisma.providerUsageEvent.create({
+          data: {
+            providerConfigurationId: providerConfiguration.id,
+            userId: input.userId,
+            capability: input.capability,
+            providerRequestId: response.providerRequestId,
+            inputUnits: response.inputTokens,
+            outputUnits: response.outputTokens,
+            outcome: 'COMPLETE',
+          },
+        });
+      }
       return {
         data: response.data,
         requestedMode: mode,
@@ -125,6 +149,16 @@ export class AiOrchestratorService {
           completedAt: new Date(),
         },
       });
+      if (providerConfiguration) {
+        await this.prisma.providerUsageEvent.create({
+          data: {
+            providerConfigurationId: providerConfiguration.id,
+            userId: input.userId,
+            capability: input.capability,
+            outcome: code,
+          },
+        });
+      }
       return this.fallback(input, mode, code, consentRecord.id, request.id);
     }
   }
@@ -165,7 +199,7 @@ export class AiOrchestratorService {
     };
   }
 
-  private async withinDailyLimit(userId: string): Promise<boolean> {
+  private async withinDailyLimit(userId: string, limit: number): Promise<boolean> {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const attempts = await this.prisma.aiRequest.count({
       where: {
@@ -177,7 +211,7 @@ export class AiOrchestratorService {
         },
       },
     });
-    return attempts < this.config.get<number>('OPENAI_DAILY_REQUEST_LIMIT', 20);
+    return attempts < limit;
   }
 
   private hash(value: string): string {

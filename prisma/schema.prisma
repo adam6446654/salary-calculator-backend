@@ -104,34 +104,57 @@ enum AiRequestStatus {
   FAILED
 }
 
+enum ProviderKind {
+  OPENAI
+  COMPANY_REGISTRY
+  WAGE
+  COST_OF_LIVING
+  JOBS
+  LEARNING
+  STORAGE
+  EMAIL
+  CURRENCY
+  OTHER
+}
+
+enum ProviderHealthStatus {
+  UNKNOWN
+  HEALTHY
+  DEGRADED
+  UNAVAILABLE
+  MISCONFIGURED
+}
+
 model User {
-  id                   String                   @id @default(uuid()) @db.Uuid
-  email                String                   @unique @db.VarChar(255)
-  passwordHash         String?                  @map("password_hash") @db.VarChar(255)
-  role                 UserRole                 @default(USER)
-  status               AccountStatus            @default(ACTIVE)
-  emailVerifiedAt      DateTime?                @map("email_verified_at") @db.Timestamptz(3)
-  termsAcceptedAt      DateTime?                @map("terms_accepted_at") @db.Timestamptz(3)
-  termsVersion         String?                  @map("terms_version") @db.VarChar(50)
-  tokenVersion         Int                      @default(0) @map("token_version")
-  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
-  refreshTokens        RefreshToken[]
-  verificationTokens   EmailVerificationToken[]
-  passwordResetTokens  PasswordResetToken[]
-  savedCalculations    SavedCalculation[]
-  savedComparisons     SavedComparison[]
-  shareLinks           ShareLink[]
-  exports              Export[]
-  auditLogs            AuditLog[]               @relation("AuditActor")
-  disabledBy           User?                    @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: SetNull)
-  disabledById         String?                  @map("disabled_by_id") @db.Uuid
-  usersDisabled        User[]                   @relation("UserDisabledBy")
-  featureFlagOverrides FeatureFlagOverride[]    @relation("FeatureFlagOverrideUser")
-  featureFlagsUpdated  FeatureFlag[]            @relation("FeatureFlagUpdatedBy")
-  consentRecords       ConsentRecord[]
-  aiRequests           AiRequest[]
-  aiPromptVersions     AiPromptVersion[]        @relation("AiPromptVersionUpdatedBy")
+  id                     String                   @id @default(uuid()) @db.Uuid
+  email                  String                   @unique @db.VarChar(255)
+  passwordHash           String?                  @map("password_hash") @db.VarChar(255)
+  role                   UserRole                 @default(USER)
+  status                 AccountStatus            @default(ACTIVE)
+  emailVerifiedAt        DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  termsAcceptedAt        DateTime?                @map("terms_accepted_at") @db.Timestamptz(3)
+  termsVersion           String?                  @map("terms_version") @db.VarChar(50)
+  tokenVersion           Int                      @default(0) @map("token_version")
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens          RefreshToken[]
+  verificationTokens     EmailVerificationToken[]
+  passwordResetTokens    PasswordResetToken[]
+  savedCalculations      SavedCalculation[]
+  savedComparisons       SavedComparison[]
+  shareLinks             ShareLink[]
+  exports                Export[]
+  auditLogs              AuditLog[]               @relation("AuditActor")
+  disabledBy             User?                    @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: SetNull)
+  disabledById           String?                  @map("disabled_by_id") @db.Uuid
+  usersDisabled          User[]                   @relation("UserDisabledBy")
+  featureFlagOverrides   FeatureFlagOverride[]    @relation("FeatureFlagOverrideUser")
+  featureFlagsUpdated    FeatureFlag[]            @relation("FeatureFlagUpdatedBy")
+  consentRecords         ConsentRecord[]
+  aiRequests             AiRequest[]
+  aiPromptVersions       AiPromptVersion[]        @relation("AiPromptVersionUpdatedBy")
+  providerConfigsUpdated ProviderConfiguration[]  @relation("ProviderConfigurationUpdatedBy")
+  providerUsageEvents    ProviderUsageEvent[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -504,33 +527,89 @@ model AiPromptVersion {
 }
 
 model AiRequest {
-  id                String           @id @default(uuid()) @db.Uuid
-  userId            String           @map("user_id") @db.Uuid
-  consentRecordId   String?          @map("consent_record_id") @db.Uuid
-  promptVersionId   String?          @map("prompt_version_id") @db.Uuid
-  tool              String           @db.VarChar(100)
-  capability        String           @db.VarChar(100)
-  purpose           ConsentPurpose
-  mode              AiMode           @default(AUTO)
-  status            AiRequestStatus  @default(PROCESSING)
-  provider          String?          @db.VarChar(100)
-  model             String?          @db.VarChar(100)
-  providerRequestId String?          @map("provider_request_id") @db.VarChar(255)
-  inputHash         String           @map("input_hash") @db.Char(64)
-  outputHash        String?          @map("output_hash") @db.Char(64)
-  latencyMs         Int?             @map("latency_ms")
-  inputTokens       Int?             @map("input_tokens")
-  outputTokens      Int?             @map("output_tokens")
-  errorCode         String?          @map("error_code") @db.VarChar(100)
-  fallbackUsed      Boolean          @default(false) @map("fallback_used")
-  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  completedAt       DateTime?        @map("completed_at") @db.Timestamptz(3)
-  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  consentRecord     ConsentRecord?   @relation(fields: [consentRecordId], references: [id], onDelete: SetNull)
-  promptVersion     AiPromptVersion? @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  id                      String                 @id @default(uuid()) @db.Uuid
+  userId                  String                 @map("user_id") @db.Uuid
+  consentRecordId         String?                @map("consent_record_id") @db.Uuid
+  promptVersionId         String?                @map("prompt_version_id") @db.Uuid
+  providerConfigurationId String?                @map("provider_configuration_id") @db.Uuid
+  tool                    String                 @db.VarChar(100)
+  capability              String                 @db.VarChar(100)
+  purpose                 ConsentPurpose
+  mode                    AiMode                 @default(AUTO)
+  status                  AiRequestStatus        @default(PROCESSING)
+  provider                String?                @db.VarChar(100)
+  model                   String?                @db.VarChar(100)
+  providerRequestId       String?                @map("provider_request_id") @db.VarChar(255)
+  inputHash               String                 @map("input_hash") @db.Char(64)
+  outputHash              String?                @map("output_hash") @db.Char(64)
+  latencyMs               Int?                   @map("latency_ms")
+  inputTokens             Int?                   @map("input_tokens")
+  outputTokens            Int?                   @map("output_tokens")
+  errorCode               String?                @map("error_code") @db.VarChar(100)
+  fallbackUsed            Boolean                @default(false) @map("fallback_used")
+  createdAt               DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt             DateTime?              @map("completed_at") @db.Timestamptz(3)
+  user                    User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentRecord           ConsentRecord?         @relation(fields: [consentRecordId], references: [id], onDelete: SetNull)
+  promptVersion           AiPromptVersion?       @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  providerConfiguration   ProviderConfiguration? @relation(fields: [providerConfigurationId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([tool, status, createdAt(sort: Desc)])
   @@index([providerRequestId])
   @@map("ai_requests")
+}
+
+model ProviderConfiguration {
+  id                String               @id @default(uuid()) @db.Uuid
+  key               String               @unique @db.VarChar(100)
+  kind              ProviderKind
+  displayName       String               @map("display_name") @db.VarChar(150)
+  enabled           Boolean              @default(false)
+  capabilities      String[]
+  timeoutMs         Int?                 @map("timeout_ms")
+  dailyRequestLimit Int?                 @map("daily_request_limit")
+  publicMetadata    Json?                @map("public_metadata")
+  updatedById       String?              @map("updated_by_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy         User?                @relation("ProviderConfigurationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  healthChecks      ProviderHealth[]
+  usageEvents       ProviderUsageEvent[]
+  aiRequests        AiRequest[]
+
+  @@index([kind, enabled])
+  @@map("provider_configurations")
+}
+
+model ProviderHealth {
+  id                      String                @id @default(uuid()) @db.Uuid
+  providerConfigurationId String                @map("provider_configuration_id") @db.Uuid
+  status                  ProviderHealthStatus
+  latencyMs               Int?                  @map("latency_ms")
+  errorCode               String?               @map("error_code") @db.VarChar(100)
+  checkedAt               DateTime              @default(now()) @map("checked_at") @db.Timestamptz(3)
+  providerConfiguration   ProviderConfiguration @relation(fields: [providerConfigurationId], references: [id], onDelete: Cascade)
+
+  @@index([providerConfigurationId, checkedAt(sort: Desc)])
+  @@map("provider_health")
+}
+
+model ProviderUsageEvent {
+  id                      String                @id @default(uuid()) @db.Uuid
+  providerConfigurationId String                @map("provider_configuration_id") @db.Uuid
+  userId                  String?               @map("user_id") @db.Uuid
+  capability              String                @db.VarChar(100)
+  providerRequestId       String?               @map("provider_request_id") @db.VarChar(255)
+  inputUnits              Int?                  @map("input_units")
+  outputUnits             Int?                  @map("output_units")
+  estimatedCostUsd        Decimal?              @map("estimated_cost_usd") @db.Decimal(18, 8)
+  outcome                 String                @db.VarChar(50)
+  occurredAt              DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  providerConfiguration   ProviderConfiguration @relation(fields: [providerConfigurationId], references: [id], onDelete: Restrict)
+  user                    User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([providerConfigurationId, occurredAt(sort: Desc)])
+  @@index([userId, occurredAt(sort: Desc)])
+  @@map("provider_usage_events")
 }
