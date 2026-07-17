@@ -15,6 +15,12 @@ publish a versioned notice for each approved purpose. A user can read the curren
 grant it explicitly, withdraw it at any time, and inspect their full event history. Grants
 and withdrawals are append only, so a later event never rewrites the original decision.
 
+AI assisted mode is implemented as a shared capability on its own feature branch. New AI
+features use `AUTO` by default, call OpenAI only after availability and consent checks pass,
+validate responses with a strict schema, and fall back to deterministic behavior when a safe
+provider call is unavailable. The request ledger stores hashes and operational metadata, not
+the user's raw prompt or generated answer.
+
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
 exist. Infrastructure and remote CI gates have now been executed successfully.

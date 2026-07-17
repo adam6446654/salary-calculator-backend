@@ -25,6 +25,7 @@ import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { RolesGuard } from './common/auth/roles.guard';
 import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
 import { ConsentModule } from './modules/consent/consent.module';
+import { AiModule } from './modules/ai/ai.module';
 
 @Module({
   imports: [
@@ -85,6 +86,7 @@ import { ConsentModule } from './modules/consent/consent.module';
     AdminModule,
     FeatureFlagsModule,
     ConsentModule,
+    AiModule,
     ExportsModule,
     JobsModule,
     UsersModule,

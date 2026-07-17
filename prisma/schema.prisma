@@ -91,6 +91,19 @@ enum ConsentAction {
   WITHDRAWN
 }
 
+enum AiMode {
+  AUTO
+  AI_ASSISTED
+  DETERMINISTIC_ONLY
+}
+
+enum AiRequestStatus {
+  PROCESSING
+  COMPLETE
+  FALLBACK
+  FAILED
+}
+
 model User {
   id                   String                   @id @default(uuid()) @db.Uuid
   email                String                   @unique @db.VarChar(255)
@@ -117,6 +130,8 @@ model User {
   featureFlagOverrides FeatureFlagOverride[]    @relation("FeatureFlagOverrideUser")
   featureFlagsUpdated  FeatureFlag[]            @relation("FeatureFlagUpdatedBy")
   consentRecords       ConsentRecord[]
+  aiRequests           AiRequest[]
+  aiPromptVersions     AiPromptVersion[]        @relation("AiPromptVersionUpdatedBy")
 
   @@index([status, createdAt])
   @@map("users")
@@ -461,9 +476,61 @@ model ConsentRecord {
   evidence         Json?
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   consentVersion   ConsentVersion @relation(fields: [consentVersionId], references: [id], onDelete: Restrict)
+  aiRequests       AiRequest[]
 
   @@index([userId, recordedAt(sort: Desc)])
   @@index([userId, consentVersionId, recordedAt(sort: Desc)])
   @@index([consentVersionId])
   @@map("consent_records")
+}
+
+model AiPromptVersion {
+  id           String      @id @default(uuid()) @db.Uuid
+  tool         String      @db.VarChar(100)
+  version      String      @db.VarChar(50)
+  schemaName   String      @map("schema_name") @db.VarChar(100)
+  templateHash String      @map("template_hash") @db.Char(64)
+  outputSchema Json        @map("output_schema")
+  active       Boolean     @default(false)
+  updatedById  String?     @map("updated_by_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  retiredAt    DateTime?   @map("retired_at") @db.Timestamptz(3)
+  updatedBy    User?       @relation("AiPromptVersionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  requests     AiRequest[]
+
+  @@unique([tool, version])
+  @@index([tool, active, createdAt(sort: Desc)])
+  @@map("ai_prompt_versions")
+}
+
+model AiRequest {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @map("user_id") @db.Uuid
+  consentRecordId   String?          @map("consent_record_id") @db.Uuid
+  promptVersionId   String?          @map("prompt_version_id") @db.Uuid
+  tool              String           @db.VarChar(100)
+  capability        String           @db.VarChar(100)
+  purpose           ConsentPurpose
+  mode              AiMode           @default(AUTO)
+  status            AiRequestStatus  @default(PROCESSING)
+  provider          String?          @db.VarChar(100)
+  model             String?          @db.VarChar(100)
+  providerRequestId String?          @map("provider_request_id") @db.VarChar(255)
+  inputHash         String           @map("input_hash") @db.Char(64)
+  outputHash        String?          @map("output_hash") @db.Char(64)
+  latencyMs         Int?             @map("latency_ms")
+  inputTokens       Int?             @map("input_tokens")
+  outputTokens      Int?             @map("output_tokens")
+  errorCode         String?          @map("error_code") @db.VarChar(100)
+  fallbackUsed      Boolean          @default(false) @map("fallback_used")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt       DateTime?        @map("completed_at") @db.Timestamptz(3)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentRecord     ConsentRecord?   @relation(fields: [consentRecordId], references: [id], onDelete: SetNull)
+  promptVersion     AiPromptVersion? @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([tool, status, createdAt(sort: Desc)])
+  @@index([providerRequestId])
+  @@map("ai_requests")
 }
