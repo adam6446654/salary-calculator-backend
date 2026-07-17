@@ -15,6 +15,9 @@ import { CurrencyController } from '../src/modules/currency/currency.controller'
 import { CurrencyService } from '../src/modules/currency/currency.service';
 import { ExportsController } from '../src/modules/exports/exports.controller';
 import { ExportsService } from '../src/modules/exports/exports.service';
+import { AdminFeatureFlagsController } from '../src/modules/feature-flags/admin-feature-flags.controller';
+import { FeatureFlagsController } from '../src/modules/feature-flags/feature-flags.controller';
+import { FeatureFlagsService } from '../src/modules/feature-flags/feature-flags.service';
 import { HealthController } from '../src/modules/health/health.controller';
 import { SavedCalculationsController } from '../src/modules/saved-work/saved-calculations.controller';
 import { SavedCalculationsService } from '../src/modules/saved-work/saved-calculations.service';
@@ -25,6 +28,7 @@ import { SharingService } from '../src/modules/sharing/sharing.service';
 import { TaxReferenceController } from '../src/modules/tax-reference/tax-reference.controller';
 import { TaxReferenceService } from '../src/modules/tax-reference/tax-reference.service';
 import { UsersController } from '../src/modules/users/users.controller';
+import { AuditService } from '../src/modules/admin/audit.service';
 
 const stub = {};
 
@@ -42,6 +46,8 @@ const stub = {};
     ExportsController,
     UsersController,
     CurrencyController,
+    FeatureFlagsController,
+    AdminFeatureFlagsController,
   ],
   providers: [
     { provide: CalculationService, useValue: stub },
@@ -57,6 +63,8 @@ const stub = {};
     { provide: TaxImportService, useValue: stub },
     { provide: ExportsService, useValue: stub },
     { provide: CurrencyService, useValue: stub },
+    { provide: FeatureFlagsService, useValue: stub },
+    { provide: AuditService, useValue: stub },
   ],
 })
 export class OpenApiAppModule {}

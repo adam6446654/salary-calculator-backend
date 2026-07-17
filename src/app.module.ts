@@ -23,6 +23,7 @@ import { JobsModule } from './modules/jobs/jobs.module';
 import { UsersModule } from './modules/users/users.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { RolesGuard } from './common/auth/roles.guard';
+import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
 
 @Module({
   imports: [
@@ -81,6 +82,7 @@ import { RolesGuard } from './common/auth/roles.guard';
     SavedWorkModule,
     SharingModule,
     AdminModule,
+    FeatureFlagsModule,
     ExportsModule,
     JobsModule,
     UsersModule,

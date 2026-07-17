@@ -20,6 +20,21 @@ export interface Environment {
   S3_BUCKET_NAME?: string;
   S3_REGION?: string;
   CURRENCY_PROVIDER_URL?: string;
+  FEATURE_EMPLOYER_VERIFICATION_ENABLED: boolean;
+  FEATURE_JOB_SAFETY_ENABLED: boolean;
+  FEATURE_WAGE_COMPLIANCE_ENABLED: boolean;
+  FEATURE_COST_OF_LIVING_ENABLED: boolean;
+  FEATURE_RELOCATION_ENABLED: boolean;
+  FEATURE_CAREER_PROFILE_ENABLED: boolean;
+  FEATURE_APPLICATION_TRACKER_ENABLED: boolean;
+  FEATURE_ATS_ANALYSIS_ENABLED: boolean;
+  FEATURE_AI_WRITING_ENABLED: boolean;
+  FEATURE_CAREER_RECOMMENDATIONS_ENABLED: boolean;
+  FEATURE_JOB_RECOMMENDATIONS_ENABLED: boolean;
+  FEATURE_MOCK_INTERVIEWS_ENABLED: boolean;
+  FEATURE_CONTRACT_ANALYSIS_ENABLED: boolean;
+  FEATURE_PAYSLIP_ANALYSIS_ENABLED: boolean;
+  FEATURE_CAREER_ASSISTANT_ENABLED: boolean;
 }
 
 export const environmentSchema = Joi.object<Environment>({
@@ -84,4 +99,19 @@ export const environmentSchema = Joi.object<Environment>({
       then: Joi.required(),
       otherwise: Joi.optional().allow(''),
     }),
+  FEATURE_EMPLOYER_VERIFICATION_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_JOB_SAFETY_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_WAGE_COMPLIANCE_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_COST_OF_LIVING_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_RELOCATION_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_CAREER_PROFILE_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_APPLICATION_TRACKER_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_ATS_ANALYSIS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_AI_WRITING_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_CAREER_RECOMMENDATIONS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_JOB_RECOMMENDATIONS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_MOCK_INTERVIEWS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_CONTRACT_ANALYSIS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_PAYSLIP_ANALYSIS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  FEATURE_CAREER_ASSISTANT_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
 }).unknown(true);
