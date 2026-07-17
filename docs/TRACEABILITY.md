@@ -26,6 +26,7 @@ governs observable flows, and the features document governs product meaning.
 | Career OS: purpose specific, versioned and withdrawable consent     | current notices, append only user events and administrator publication    | consent service tests, OpenAPI contract and migration          |
 | Career OS: safe OpenAI assisted execution with automatic mode       | Responses API, Structured Outputs, consent and availability gates         | AI orchestrator tests, schema validation and migration         |
 | Career OS: provider controls without stored credentials             | provider configuration, health observations and aggregate usage           | provider service tests, OpenAPI contract and migration         |
+| Career OS: visible provenance and honest public research labels     | public source catalogue and audited administrator source lifecycle        | source service tests, OpenAPI contract and migration           |
 
 Exact route schemas and error contracts are generated in `openapi.json`. Detailed formula
 definitions are in `CALCULATION_RULES.md`; operational evidence is in

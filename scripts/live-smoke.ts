@@ -480,6 +480,60 @@ async function main(): Promise<void> {
     'provider usage summary was not available',
   );
   record('provider configuration, secret rejection, permission, and usage controls completed');
+  const sourceBody = {
+    name: 'Smoke public research source',
+    kind: 'PUBLIC_RESEARCH',
+    authority: 'Smoke research publisher',
+    sourceUrl: 'https://example.com/research',
+    licenseName: 'Smoke test terms',
+    licenseUrl: 'https://example.com/terms',
+    geographies: ['gb', 'US', 'gb'],
+    effectiveFrom: '2026-01-01',
+    refreshCadence: 'monthly',
+    active: true,
+    metadata: { internalReviewNote: 'smoke only' },
+  };
+  await api('/v1/admin/platform/data-sources/smoke_public_research', {
+    method: 'PUT',
+    token: accessToken,
+    body: sourceBody,
+    expected: 403,
+  });
+  await api('/v1/admin/platform/data-sources/smoke_public_research', {
+    method: 'PUT',
+    token: adminToken,
+    body: { ...sourceBody, metadata: { nested: { accessToken: 'must-not-persist' } } },
+    expected: 400,
+  });
+  await api('/v1/admin/platform/data-sources/smoke_public_research', {
+    method: 'PUT',
+    token: adminToken,
+    body: sourceBody,
+  });
+  await api('/v1/admin/platform/data-sources/smoke_public_research/checked', {
+    method: 'POST',
+    token: adminToken,
+  });
+  const publicSources = await api<{
+    items: Array<{
+      key: string;
+      kind: string;
+      geographies: string[];
+      lastCheckedAt: string | null;
+      metadata?: unknown;
+    }>;
+  }>('/v1/data-sources');
+  const publicResearch = publicSources.data.items.find(
+    (source) => source.key === 'smoke_public_research',
+  );
+  assert(
+    publicResearch?.kind === 'PUBLIC_RESEARCH' &&
+      publicResearch.geographies.join(',') === 'GB,US' &&
+      Boolean(publicResearch.lastCheckedAt) &&
+      publicResearch.metadata === undefined,
+    'public source provenance was incomplete or exposed internal metadata',
+  );
+  record('source provenance, public research label, freshness, and admin controls completed');
   const consentVersion = await api<{ id: string }>('/v1/admin/platform/consent-versions', {
     method: 'POST',
     token: adminToken,

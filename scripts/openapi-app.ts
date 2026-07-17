@@ -23,6 +23,9 @@ import { ConsentController } from '../src/modules/consent/consent.controller';
 import { ConsentService } from '../src/modules/consent/consent.service';
 import { ProvidersController } from '../src/modules/providers/providers.controller';
 import { ProvidersService } from '../src/modules/providers/providers.service';
+import { AdminDataSourcesController } from '../src/modules/data-sources/admin-data-sources.controller';
+import { DataSourcesController } from '../src/modules/data-sources/data-sources.controller';
+import { DataSourcesService } from '../src/modules/data-sources/data-sources.service';
 import { HealthController } from '../src/modules/health/health.controller';
 import { SavedCalculationsController } from '../src/modules/saved-work/saved-calculations.controller';
 import { SavedCalculationsService } from '../src/modules/saved-work/saved-calculations.service';
@@ -56,6 +59,8 @@ const stub = {};
     ConsentController,
     AdminConsentController,
     ProvidersController,
+    DataSourcesController,
+    AdminDataSourcesController,
   ],
   providers: [
     { provide: CalculationService, useValue: stub },
@@ -74,6 +79,7 @@ const stub = {};
     { provide: FeatureFlagsService, useValue: stub },
     { provide: ConsentService, useValue: stub },
     { provide: ProvidersService, useValue: stub },
+    { provide: DataSourcesService, useValue: stub },
     { provide: AuditService, useValue: stub },
   ],
 })

@@ -26,6 +26,11 @@ public provider metadata, capabilities, timeouts, daily allowances, and enabled 
 putting credentials in the database. Health observations and usage are append only, and the
 OpenAI orchestrator respects the managed enabled state and allowance.
 
+The source provenance catalogue is implemented on its own feature branch. Active sources
+show their authority, classification, URL, geography, effective period, freshness, cadence,
+and licence information. Public research remains visibly distinct from official data, while
+internal review metadata and database identifiers stay out of the public response.
+
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification
 exist. Infrastructure and remote CI gates have now been executed successfully.

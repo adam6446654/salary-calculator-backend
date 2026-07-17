@@ -27,6 +27,7 @@ import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module
 import { ConsentModule } from './modules/consent/consent.module';
 import { AiModule } from './modules/ai/ai.module';
 import { ProvidersModule } from './modules/providers/providers.module';
+import { DataSourcesModule } from './modules/data-sources/data-sources.module';
 
 @Module({
   imports: [
@@ -89,6 +90,7 @@ import { ProvidersModule } from './modules/providers/providers.module';
     ConsentModule,
     AiModule,
     ProvidersModule,
+    DataSourcesModule,
     ExportsModule,
     JobsModule,
     UsersModule,

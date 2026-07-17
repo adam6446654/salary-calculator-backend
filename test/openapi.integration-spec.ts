@@ -42,6 +42,8 @@ describe('OpenAPI contract integration', () => {
       '/consent',
       '/admin/platform/consent-versions',
       '/admin/platform/providers',
+      '/data-sources',
+      '/admin/platform/data-sources',
     ]) {
       expect(paths.some((path) => path.includes(fragment))).toBe(true);
     }
