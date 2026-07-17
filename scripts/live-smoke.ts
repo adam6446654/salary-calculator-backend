@@ -396,6 +396,47 @@ async function main(): Promise<void> {
   });
   const adminToken = adminLogin.data.accessToken;
   assert(adminToken, 'development admin login failed');
+  await api('/v1/admin/platform/feature-flags/aiWritingEnabled', {
+    method: 'PATCH',
+    token: accessToken,
+    body: { enabled: true },
+    expected: 403,
+  });
+  await api('/v1/admin/platform/feature-flags/aiWritingEnabled', {
+    method: 'PATCH',
+    token: adminToken,
+    body: { enabled: false },
+  });
+  await api('/v1/admin/platform/feature-flags/aiWritingEnabled/overrides', {
+    method: 'PUT',
+    token: adminToken,
+    body: { scope: 'USER', scopeKey: registration.data.id, enabled: true },
+  });
+  const enabledFeatures = await api<{
+    items: Array<{ key: string; enabled: boolean; source: string }>;
+  }>('/v1/features', { token: accessToken });
+  const writingFeature = enabledFeatures.data.items.find(
+    (feature) => feature.key === 'aiWritingEnabled',
+  );
+  assert(
+    enabledFeatures.data.items.length === 15 &&
+      writingFeature?.enabled === true &&
+      writingFeature.source === 'user_override',
+    'user feature override did not resolve correctly',
+  );
+  await api(
+    `/v1/admin/platform/feature-flags/aiWritingEnabled/overrides/USER/${registration.data.id}`,
+    { method: 'DELETE', token: adminToken, expected: 204 },
+  );
+  const disabledFeatures = await api<{
+    items: Array<{ key: string; enabled: boolean }>;
+  }>('/v1/features', { token: accessToken });
+  assert(
+    disabledFeatures.data.items.find((feature) => feature.key === 'aiWritingEnabled')?.enabled ===
+      false,
+    'feature did not return to its safe default after removing the override',
+  );
+  record('feature catalogue, admin permission, and user override controls completed');
   const countryCode = 'QV';
   await api('/v1/admin/countries', {
     method: 'POST',

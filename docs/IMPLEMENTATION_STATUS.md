@@ -1,6 +1,14 @@
 # Implementation Status
 
-Last updated: 2026-07-15
+Last updated: 2026-07-17
+
+## Career Operating System additions
+
+Availability controls are implemented on the dedicated feature branch. The authenticated
+feature catalogue resolves safe environment defaults, administrator settings, and current
+global or user overrides. All fifteen new product areas remain off by default. Administrator
+changes are permission checked and written to the existing audit history. Existing salary,
+tax, comparison, account, saved work, sharing, and export behavior is not gated.
 
 This is an evidence ledger for `TDD.pdf`, `UIUX Brief.docx`, `features_doc.docx`, and
 the governing goal. “Implemented” means code and an automated or static verification

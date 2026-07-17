@@ -22,6 +22,8 @@ async function main(): Promise<void> {
     '/admin',
     '/health',
     '/ready',
+    '/features',
+    '/feature-flags',
   ];
   const paths = Object.keys(document.paths);
   const missing = requiredFragments.filter(
