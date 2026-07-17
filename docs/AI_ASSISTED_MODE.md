@@ -32,6 +32,10 @@ model, provider request identifier, token counts, latency, safe error codes, and
 fallback was used. The feature remains responsible for choosing authoritative backend data
 before it calls the model.
 
+When a feature uses current public research, it must pass approved source catalogue entries
+alongside the relevant facts and return their citations. Public research stays labelled as
+supporting research and cannot become official verification through model wording.
+
 Current consent for the feature's declared purpose is required before any provider call. If
 configuration, limits, output validation, rate limits, or provider availability prevent a
 safe call, `AUTO` returns the feature's deterministic fallback. Missing consent and disabled

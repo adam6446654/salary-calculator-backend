@@ -27,6 +27,7 @@ async function main(): Promise<void> {
     '/consent',
     '/consent-versions',
     '/providers',
+    '/data-sources',
   ];
   const paths = Object.keys(document.paths);
   const missing = requiredFragments.filter(
