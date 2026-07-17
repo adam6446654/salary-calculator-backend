@@ -35,6 +35,13 @@ export interface Environment {
   FEATURE_CONTRACT_ANALYSIS_ENABLED: boolean;
   FEATURE_PAYSLIP_ANALYSIS_ENABLED: boolean;
   FEATURE_CAREER_ASSISTANT_ENABLED: boolean;
+  OPENAI_ENABLED: boolean;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_TIMEOUT_MS: number;
+  OPENAI_DAILY_REQUEST_LIMIT: number;
+  OPENAI_MAX_INPUT_CHARS: number;
+  OPENAI_MAX_OUTPUT_TOKENS: number;
 }
 
 export const environmentSchema = Joi.object<Environment>({
@@ -114,4 +121,23 @@ export const environmentSchema = Joi.object<Environment>({
   FEATURE_CONTRACT_ANALYSIS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
   FEATURE_PAYSLIP_ANALYSIS_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
   FEATURE_CAREER_ASSISTANT_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  OPENAI_ENABLED: Joi.boolean().truthy('1').falsy('0').default(false),
+  OPENAI_API_KEY: Joi.string()
+    .min(20)
+    .when('OPENAI_ENABLED', {
+      is: true,
+      then: Joi.required(),
+      otherwise: Joi.optional().allow(''),
+    }),
+  OPENAI_MODEL: Joi.string()
+    .max(100)
+    .when('OPENAI_ENABLED', {
+      is: true,
+      then: Joi.required(),
+      otherwise: Joi.optional().allow(''),
+    }),
+  OPENAI_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).default(20000),
+  OPENAI_DAILY_REQUEST_LIMIT: Joi.number().integer().min(1).max(1000).default(20),
+  OPENAI_MAX_INPUT_CHARS: Joi.number().integer().min(1000).max(500000).default(20000),
+  OPENAI_MAX_OUTPUT_TOKENS: Joi.number().integer().min(100).max(10000).default(1200),
 }).unknown(true);
