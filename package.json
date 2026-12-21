@@ -5,7 +5,7 @@
   "description": "Production backend for salary calculation and offer comparison",
   "engines": {
     "node": ">=22 <23"
-    },
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "build": "nest build",
@@ -98,4 +98,3 @@
     "ts-api-utils": "2.4.0"
   }
 }
-
